@@ -1,0 +1,20 @@
+INSPREEKASSISTENT 1.0 — gratis basisversie
+
+Gebruik: zet alle webbestanden samen in één map op een HTTPS-webserver.
+Open het webadres in Chrome op Android. Sta microfoongebruik toe.
+Tik op Start inspreken, spreek Nederlands en tik op Stop. Bewerk en sla de tekst op.
+Delen opent het deelmenu indien beschikbaar, anders wordt de tekst gekopieerd.
+
+Installeren op Android: open de HTTPS-site in Chrome, open het menu met drie
+puntjes, kies Toevoegen aan startscherm of App installeren (indien beschikbaar).
+Op iPhone: probeer Safari, Deel > Zet op beginscherm. Spraakondersteuning
+verschilt per browser, apparaat en versie en moet afzonderlijk worden getest.
+
+Gratis hosting kan bijvoorbeeld met een statische site op GitHub Pages.
+Dit pakket is niet online gepubliceerd. Openen als lokaal bestand is geen
+betrouwbare methode voor microfoon en installatie. De app-shell kan offline
+worden geopend na eerste succesvolle caching, maar de spraakdienst kan een
+internetverbinding nodig hebben. Er worden geen audiobestanden bewaard.
+Geen betaalde spraak-API, account in de app of API-sleutel vereist.
+Notities en concepten blijven in de lokale browseropslag; maak zelf back-ups.
+Voor korte notities, niet voor gegarandeerde lange opnames.
