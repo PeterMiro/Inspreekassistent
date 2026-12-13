@@ -3,25 +3,25 @@ const $=id=>document.getElementById(id);
 const field=$('transcript'), title=$('title'), lang=$('language'), status=$('status'), live=$('live');
 const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
 const KEY='inspreekassistent-notities-v1', DRAFT='inspreekassistent-concept-v1';
-let notes=[], activeId=null, wanted=false, recognition=null, generation=0, startedAt=0, timer=null, fatal=false;
+let notes=[], activeId=null, wanted=false, recognition=null, generation=0, startedAt=0, timer=null, fatal=false, translateAfterStop=false;
 function read(k,fallback){try{return JSON.parse(localStorage.getItem(k)||'null')??fallback}catch{return fallback}}
 function write(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}
 notes=read(KEY,[]);if(!Array.isArray(notes))notes=[];
 const d=read(DRAFT,{});field.value=d.text||'';title.value=d.title||'';if([...lang.options].some(o=>o.value===d.language))lang.value=d.language;activeId=notes.some(n=>n.id===d.id)?d.id:null;
 function msg(t){$('message').textContent=t}
-function draft(){if(!write(DRAFT,{text:field.value,title:title.value,language:lang.value,id:activeId}))msg('Concept kan niet lokaal worden bewaard. Kopieer je tekst.')}
+function draft(){if(!write(DRAFT,{text:field.value,title:title.value,language:lang.value,id:activeId}))msg('Concept kan niet lokaal worden bewaard. Kopieer je tekst.');document.dispatchEvent(new Event('inspreek:change'))}
 function elapsed(){let s=Math.floor((Date.now()-startedAt)/1000);return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`}
 function toggle(on){$('start').hidden=on;$('stop').hidden=!on;lang.disabled=on;$('new').disabled=on;render()}
 function append(t){t=t.trim();if(!t)return;field.value+=(field.value&&!/\s$/.test(field.value)?' ':'')+t;draft()}
-function finish(text){wanted=false;fatal=false;clearInterval(timer);timer=null;live.textContent='';toggle(false);status.textContent=text;draft()}
-function stop(){if(!wanted&&!recognition)return;wanted=false;clearInterval(timer);timer=null;status.textContent='Opname wordt afgerond…';$('stop').disabled=true;try{recognition?.stop()}catch{recognition=null;finish('Opname gestopt.')}if(!recognition)finish('Opname gestopt.')}
+function finish(text){wanted=false;fatal=false;clearInterval(timer);timer=null;live.textContent='';toggle(false);status.textContent=text;draft();if(translateAfterStop){translateAfterStop=false;if(!text.startsWith('Spraakherkenning gestopt')&&text.startsWith('Opname gestopt'))document.dispatchEvent(new Event('inspreek:stopped'))}}
+function stop(){if(!wanted&&!recognition)return;translateAfterStop=true;wanted=false;clearInterval(timer);timer=null;status.textContent='Opname wordt afgerond…';$('stop').disabled=true;try{recognition?.stop()}catch{recognition=null;finish('Opname gestopt.')}if(!recognition)finish('Opname gestopt.')}
 function launch(g){if(!wanted||g!==generation)return;let r;try{r=new Speech();r.lang=lang.value;r.continuous=true;r.interimResults=true;r.maxAlternatives=1;recognition=r;
  r.onstart=()=>{if(g===generation&&wanted)status.textContent='Luistert… '+elapsed()};
  r.onresult=e=>{if(g!==generation)return;let pending='';for(let i=e.resultIndex;i<e.results.length;i++){const result=e.results[i];if(result.isFinal)append(result[0].transcript);else pending+=result[0].transcript+' '}live.textContent=pending.trim()};
  r.onerror=e=>{if(g!==generation)return;let messages={'not-allowed':'Microfoon niet toegestaan. Controleer de machtigingen.','service-not-allowed':'Spraakdienst niet toegestaan of niet beschikbaar.','audio-capture':'Geen microfoon beschikbaar.','network':'Geen verbinding met de spraakdienst.','language-not-supported':'Deze taal wordt niet ondersteund door je browser.'};if(e.error==='no-speech')return;if(e.error==='aborted'&&!wanted)return;fatal=true;wanted=false;status.textContent=messages[e.error]||'Spraakherkenning gestopt: '+e.error;};
  r.onend=()=>{if(g!==generation)return;recognition=null;live.textContent='';$('stop').disabled=false;if(wanted&&!fatal){status.textContent='Spraakherkenning hervatten…';setTimeout(()=>launch(g),300)}else finish(fatal?status.textContent:'Opname gestopt. Tekst is beschikbaar.')};
  r.start();}catch(e){recognition=null;$('stop').disabled=false;finish('Starten lukt niet. Controleer browser en microfoontoestemming.')}}
-$('start').onclick=()=>{if(!Speech||wanted||recognition)return;generation++;wanted=true;fatal=false;startedAt=Date.now();toggle(true);$('stop').disabled=false;status.textContent='Microfoon starten…';clearInterval(timer);timer=setInterval(()=>{if(wanted&&status.textContent.startsWith('Luistert'))status.textContent='Luistert… '+elapsed()},1000);launch(generation)};
+$('start').onclick=()=>{if(!Speech||wanted||recognition)return;generation++;wanted=true;fatal=false;translateAfterStop=false;startedAt=Date.now();toggle(true);$('stop').disabled=false;status.textContent='Microfoon starten…';clearInterval(timer);timer=setInterval(()=>{if(wanted&&status.textContent.startsWith('Luistert'))status.textContent='Luistert… '+elapsed()},1000);launch(generation)};
 $('stop').onclick=stop;
 function save(){if(!field.value.trim()){msg('Spreek of typ eerst een tekst.');return false}const now=new Date().toISOString();const old=notes.find(n=>n.id===activeId);const n={id:activeId||((globalThis.crypto?.randomUUID?.())||Date.now().toString(36)+Math.random().toString(36).slice(2)),title:title.value.trim(),text:field.value,language:lang.value,created:old?.created||now,updated:now};const next=[n,...notes.filter(x=>x.id!==n.id)];if(!write(KEY,next)){msg('Opslaan lukt niet. Kopieer de tekst om deze te bewaren.');return false}notes=next;activeId=n.id;draft();render();msg('Notitie opgeslagen.');return true}
 $('save').onclick=save;
